@@ -1,0 +1,37 @@
+{
+	admin off
+	auto_https off
+	persist_config off
+}
+
+:{$PORT:8080} {
+	root * /srv
+	encode zstd gzip
+
+	@health path /health
+	respond @health 200
+
+	# www is the home; send the bare domain there
+	@bare host tapthebibleapp.com
+	redir @bare https://www.tapthebibleapp.com{uri} 301
+
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		X-Frame-Options DENY
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+	header /assets/* Cache-Control "public, max-age=604800"
+
+	try_files {path} {path}.html {path}/index.html
+	file_server
+
+	handle_errors {
+		rewrite * /404.html
+		file_server {
+			status 404
+		}
+	}
+}
